@@ -4,7 +4,6 @@ from app.database import get_connection
 from pathlib import Path
 
 
-# Tablas que queremos exportar
 TABLAS = [
     "profiles",
     "categories",
@@ -12,7 +11,6 @@ TABLAS = [
     "reviews"
 ]
 
-# Directorio de destino
 DIRECTORIO = Path("data/raw")
 DIRECTORIO.mkdir(parents=True, exist_ok=True)
 

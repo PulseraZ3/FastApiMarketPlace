@@ -11,10 +11,6 @@ fake = Faker("es_ES")
 CANTIDAD_PUBLICACIONES = 300
 CANTIDAD_RESENAS = 200
 
-# --------------------------------------------------
-# DATOS PARA PUBLICACIONES
-# --------------------------------------------------
-
 PRODUCTOS = {
     "Electrónica": [
         ("Monitor Samsung 24 pulgadas", 350, 650),
@@ -309,8 +305,6 @@ def main():
     print(f"Categorías encontradas: {len(categorias)}")
 
     generar_publicaciones(perfiles, categorias)
-
-    # Actualizar la lista de publicaciones para generar reseñas.
     generar_resenas(perfiles)
 
     print("Generación de datos finalizada.")
