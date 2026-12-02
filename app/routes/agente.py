@@ -2,7 +2,7 @@ from fastapi import APIRouter
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from google.adk.runners import InMemoryRunner
-from fastapi.responses import JSONResponse
+
 from app.core.agenteConfig import root_agent
 
 router = APIRouter()
@@ -21,6 +21,9 @@ def mostrar_pagina():
         headers={"Cache-Control": "no-store"}
     )
 
+@router.get("/healthz")
+def health_check():
+    return {"status": "ok"}
 
 @router.post("/v1/chat")
 async def chat(pregunta: Pregunta):

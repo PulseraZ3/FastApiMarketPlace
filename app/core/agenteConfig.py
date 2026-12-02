@@ -37,8 +37,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 CARPETA_DATOS = BASE_DIR / "data" / "raw"
 load_dotenv(BASE_DIR / ".env")
 
-modelo = "gemini-flash-lite-latest"
-
+modelo = os.getenv("MODELO", "gemini-3.5-flash-lite")
 
 
 def leer_csv(nombre):
@@ -78,10 +77,10 @@ def buscar_publicaciones(termino: str) -> dict:
         )
     ]
 
-    return {
-        "cantidad": len(coincidencias),
-        "publicaciones": coincidencias.to_dict(orient="records"),
-    }
+    return limpiar_nan({
+    "cantidad": len(coincidencias),
+    "publicaciones": coincidencias.to_dict(orient="records"),
+})
 def filtrar_publicaciones(
     precio_minimo: float = None,
     precio_maximo: float = None,
