@@ -1,0 +1,725 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Asistente Unymarket</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primario: #2563eb;
+            --primario-hover: #1d4ed8;
+            --fondo: #f3f4f6;
+            --superficie: #ffffff;
+            --borde: #e5e7eb;
+            --texto: #1f2937;
+            --secundario: #6b7280;
+        }
+
+        body {
+            font-family: system-ui, sans-serif;
+            background: var(--fondo);
+            color: var(--texto);
+            max-width: 1250px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Encabezado */
+
+        .encabezado {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .marca {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            background: var(--primario);
+            color: white;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .encabezado h2 {
+            margin: 0;
+            font-size: clamp(20px, 4vw, 27px);
+        }
+
+        .subtitulo {
+            color: var(--secundario);
+            font-size: 13px;
+            margin-top: 3px;
+        }
+
+        .estado-conexion {
+            color: #15803d;
+            font-size: 13px;
+            background: #dcfce7;
+            padding: 7px 12px;
+            border-radius: 20px;
+        }
+
+        /* Distribución */
+
+        .contenedor {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 300px;
+            gap: 18px;
+            align-items: start;
+        }
+
+        /* Chat */
+
+        .panel-chat {
+            background: var(--superficie);
+            border: 1px solid var(--borde);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        #chat {
+            height: 65vh;
+            min-height: 350px;
+            max-height: 650px;
+            overflow-y: auto;
+            padding: 12px;
+            border: 1px solid var(--borde);
+            border-radius: 9px;
+            background: #fafafa;
+            overflow-wrap: anywhere;
+        }
+
+        .mensaje {
+            margin: 12px 0;
+            padding: 11px 14px;
+            border-radius: 10px;
+            max-width: 85%;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        .usuario {
+            margin-left: auto;
+            background: #dbeafe;
+            color: #1e40af;
+            text-align: left;
+        }
+
+        .agente {
+            margin-right: auto;
+            background: #ffffff;
+            border: 1px solid var(--borde);
+            color: var(--texto);
+        }
+
+        .bienvenida {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            max-width: 100%;
+        }
+
+        canvas {
+            max-width: 100%;
+        }
+
+        /* Formulario */
+
+        form {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid var(--borde);
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primario);
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 11px 15px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .boton-enviar {
+            background: var(--primario);
+            color: white;
+        }
+
+        .boton-enviar:hover {
+            background: var(--primario-hover);
+        }
+
+        .boton-hablar {
+            background: #e5e7eb;
+            color: var(--texto);
+        }
+
+        .opciones {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+            font-size: 13px;
+            color: var(--secundario);
+        }
+
+        #estado {
+            color: var(--primario);
+        }
+
+        /* Panel lateral */
+
+        #leyenda {
+            background: var(--superficie);
+            border: 1px solid var(--borde);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        #leyenda h3 {
+            margin: 0 0 15px;
+            font-size: 17px;
+        }
+
+        #leyenda h4 {
+            margin: 18px 0 9px;
+            font-size: 13px;
+            color: var(--secundario);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .pregunta {
+            display: block;
+            width: 100%;
+            text-align: left;
+            margin-bottom: 7px;
+            padding: 10px;
+            background: #f9fafb;
+            border: 1px solid var(--borde);
+            color: var(--texto);
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .pregunta:hover {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+        }
+
+        .nota {
+            margin-top: 20px;
+            padding-top: 14px;
+            border-top: 1px solid var(--borde);
+            font-size: 12px;
+            color: var(--secundario);
+            line-height: 1.5;
+        }
+
+        /* Responsive */
+
+        @media (max-width: 850px) {
+            .contenedor {
+                grid-template-columns: 1fr;
+            }
+
+            #chat {
+                height: 55vh;
+            }
+        }
+
+        @media (max-width: 500px) {
+            body {
+                padding: 10px;
+            }
+
+            .panel-chat {
+                padding: 10px;
+            }
+
+            form {
+                flex-wrap: wrap;
+            }
+
+            input[type="text"] {
+                flex-basis: 100%;
+            }
+
+            .boton-hablar,
+            .boton-enviar {
+                flex: 1;
+            }
+
+            .mensaje {
+                max-width: 95%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="encabezado">
+        <div class="marca">
+            <div class="logo">U</div>
+
+            <div>
+                <h2 id="titulo">Unymarket</h2>
+                <div class="subtitulo">
+                    Asistente inteligente del marketplace
+                </div>
+            </div>
+        </div>
+
+        <span class="estado-conexion">
+            ● Asistente disponible
+        </span>
+    </header>
+
+    <div class="contenedor">
+
+        <main class="panel-chat">
+
+            <div id="chat">
+                <div class="mensaje bienvenida">
+                    ¡Hola! Soy el asistente de Unymarket.
+
+                    Puedo ayudarte a consultar publicaciones,
+                    buscar usuarios, analizar precios y revisar
+                    las estadísticas del marketplace.
+
+                    ¿Qué deseas consultar?
+                </div>
+            </div>
+
+            <form id="formulario">
+
+                <input
+                    type="text"
+                    id="texto"
+                    autocomplete="off"
+                    placeholder="Escribe tu pregunta..."
+                >
+
+                <button
+                    type="button"
+                    id="boton-hablar"
+                    class="boton-hablar"
+                >
+                    Hablar
+                </button>
+
+                <button
+                    type="submit"
+                    id="boton-enviar"
+                    class="boton-enviar"
+                >
+                    Enviar
+                </button>
+
+            </form>
+
+            <div class="opciones">
+
+                <label>
+                    <input type="checkbox" id="casilla-voz">
+                    Respuesta en voz
+                </label>
+
+                <span id="estado"></span>
+
+            </div>
+
+        </main>
+
+        <aside id="leyenda"></aside>
+
+    </div>
+
+    <script>
+
+        // ==========================================
+        // CONFIGURACIÓN DEL ASISTENTE
+        // ==========================================
+
+        const TITULO = "Asistente Unymarket";
+
+        const PREGUNTAS = {
+
+            "Publicaciones": [
+                "¿Cuántas publicaciones existen?",
+                "Busca publicaciones relacionadas con computadoras.",
+                "¿Qué productos están disponibles?",
+                "Muéstrame publicaciones entre 100 y 500 soles.",
+                "Dame el detalle de una publicación."
+            ],
+
+            "Usuarios": [
+                "Busca al usuario Ana.",
+                "¿Qué publicaciones tiene este usuario?",
+                "¿Cuántos usuarios están registrados?"
+            ],
+
+            "Estadísticas": [
+                "Muéstrame las publicaciones por categoría.",
+                "¿Cuál es el precio promedio de las publicaciones?",
+                "Analiza los precios del marketplace.",
+                "¿Cuál es la calificación promedio de los usuarios?"
+            ],
+
+            "Gráficos": [
+                "Grafica la cantidad de publicaciones por categoría.",
+                "Haz un gráfico de los precios de las publicaciones.",
+                "Grafica las calificaciones de los usuarios."
+            ]
+
+        };
+
+        // ==========================================
+        // ELEMENTOS DEL DOM
+        // ==========================================
+
+        const cajaChat = document.getElementById("chat");
+        const cajaTexto = document.getElementById("texto");
+        const formulario = document.getElementById("formulario");
+
+        const botonHablar = document.getElementById("boton-hablar");
+        const botonEnviar = document.getElementById("boton-enviar");
+
+        const casillaVoz = document.getElementById("casilla-voz");
+        const mensajeEstado = document.getElementById("estado");
+        const leyenda = document.getElementById("leyenda");
+
+        document.title = TITULO;
+
+        // ==========================================
+        // PREGUNTAS SUGERIDAS
+        // ==========================================
+
+        leyenda.innerHTML = "<h3>Preguntas para probar</h3>";
+
+        for (const grupo in PREGUNTAS) {
+
+            const subtitulo = document.createElement("h4");
+            subtitulo.textContent = grupo;
+
+            leyenda.appendChild(subtitulo);
+
+            for (const pregunta of PREGUNTAS[grupo]) {
+
+                const boton = document.createElement("button");
+
+                boton.type = "button";
+                boton.className = "pregunta";
+                boton.textContent = pregunta;
+
+                boton.onclick = () => enviar(pregunta);
+
+                leyenda.appendChild(boton);
+            }
+        }
+
+        const nota = document.createElement("div");
+
+        nota.className = "nota";
+        nota.textContent =
+            "El asistente utiliza inteligencia artificial para consultar y analizar la información del marketplace.";
+
+        leyenda.appendChild(nota);
+
+        // ==========================================
+        // AGREGAR MENSAJES
+        // ==========================================
+
+        function agregarMensaje(texto, clase) {
+
+            const mensaje = document.createElement("div");
+
+            mensaje.className = "mensaje " + clase;
+            mensaje.textContent = texto;
+
+            cajaChat.appendChild(mensaje);
+
+            cajaChat.scrollTop = cajaChat.scrollHeight;
+
+            return mensaje;
+        }
+
+        // ==========================================
+        // DIBUJAR GRÁFICOS
+        // ==========================================
+
+        function dibujarGrafico(grafico) {
+
+            if (
+                !grafico ||
+                !grafico.etiquetas ||
+                !grafico.valores
+            ) {
+                return;
+            }
+
+            const lienzo = document.createElement("canvas");
+
+            lienzo.style.maxHeight = "300px";
+
+            const contenedor = document.createElement("div");
+
+            contenedor.className = "mensaje agente";
+            contenedor.appendChild(lienzo);
+
+            cajaChat.appendChild(contenedor);
+
+            const tiposPermitidos = [
+                "bar",
+                "line",
+                "pie",
+                "doughnut"
+            ];
+
+            const tipo = tiposPermitidos.includes(grafico.tipo)
+                ? grafico.tipo
+                : "bar";
+
+            new Chart(lienzo, {
+
+                type: tipo,
+
+                data: {
+                    labels: grafico.etiquetas,
+
+                    datasets: [{
+                        label: grafico.titulo || "Resultados",
+                        data: grafico.valores
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+
+                    plugins: {
+                        legend: {
+                            display: true
+                        },
+
+                        title: {
+                            display: true,
+                            text: grafico.titulo || "Resultados"
+                        }
+                    }
+                }
+
+            });
+
+            cajaChat.scrollTop = cajaChat.scrollHeight;
+        }
+
+        // ==========================================
+        // ENVIAR PREGUNTAS AL AGENTE
+        // ==========================================
+
+        async function enviar(texto) {
+
+            texto = texto.trim();
+
+            if (!texto) {
+                return;
+            }
+
+            agregarMensaje(texto, "usuario");
+
+            const mensajeEspera = agregarMensaje(
+                "Analizando tu consulta...",
+                "agente"
+            );
+
+            cajaTexto.value = "";
+
+            botonEnviar.disabled = true;
+
+            try {
+
+                const respuestaHttp = await fetch("/v1/chat", {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        texto: texto
+                    })
+
+                });
+
+                if (!respuestaHttp.ok) {
+                    throw new Error(
+                        "Error del servidor: " + respuestaHttp.status
+                    );
+                }
+
+                const datos = await respuestaHttp.json();
+
+                mensajeEspera.textContent =
+                    datos.respuesta || "(El agente no devolvió una respuesta)";
+
+                if (datos.grafico) {
+                    dibujarGrafico(datos.grafico);
+                }
+
+                leerEnVoz(datos.respuesta);
+
+            } catch (error) {
+
+                mensajeEspera.textContent =
+                    "No se pudo procesar la consulta. " + error.message;
+
+            } finally {
+
+                botonEnviar.disabled = false;
+
+                cajaTexto.focus();
+
+                cajaChat.scrollTop = cajaChat.scrollHeight;
+            }
+        }
+
+        // ==========================================
+        // FORMULARIO
+        // ==========================================
+
+        formulario.onsubmit = (evento) => {
+
+            evento.preventDefault();
+
+            enviar(cajaTexto.value);
+        };
+
+        // ==========================================
+        // RECONOCIMIENTO DE VOZ
+        // ==========================================
+
+        const ReconocimientoDeVoz =
+            window.SpeechRecognition ||
+            window.webkitSpeechRecognition;
+
+        if (!ReconocimientoDeVoz) {
+
+            botonHablar.disabled = true;
+
+            mensajeEstado.textContent =
+                "Este navegador no permite reconocimiento de voz.";
+
+        } else {
+
+            const reconocedor = new ReconocimientoDeVoz();
+
+            reconocedor.lang = "es-PE";
+
+            reconocedor.continuous = false;
+
+            reconocedor.interimResults = false;
+
+            reconocedor.onresult = (resultado) => {
+
+                const textoReconocido =
+                    resultado.results[0][0].transcript;
+
+                cajaTexto.value = textoReconocido;
+
+                enviar(textoReconocido);
+            };
+
+            reconocedor.onend = () => {
+
+                if (mensajeEstado.textContent === "Escuchando...") {
+                    mensajeEstado.textContent = "";
+                }
+            };
+
+            reconocedor.onerror = (error) => {
+
+                mensajeEstado.textContent =
+                    "Error de micrófono: " + error.error;
+            };
+
+            botonHablar.onclick = () => {
+
+                mensajeEstado.textContent = "Escuchando...";
+
+                reconocedor.start();
+            };
+        }
+
+        // ==========================================
+        // RESPUESTA POR VOZ
+        // ==========================================
+
+        function leerEnVoz(texto) {
+
+            if (!casillaVoz.checked || !texto) {
+                return;
+            }
+
+            speechSynthesis.cancel();
+
+            const mensaje = new SpeechSynthesisUtterance(texto);
+
+            mensaje.lang = "es-PE";
+
+            mensaje.rate = 1;
+
+            mensaje.pitch = 1;
+
+            speechSynthesis.speak(mensaje);
+        }
+
+    </script>
+
+</body>
+</html>

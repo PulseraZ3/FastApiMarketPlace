@@ -16,6 +16,3 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Datos de ciencia de datos
-data/
-*.csv
