@@ -8,21 +8,12 @@ from dotenv import load_dotenv
 from google.adk.agents import Agent
 
 
-# ============================================================
-# CONFIGURACIÓN
-# ============================================================
-
 BASE_DIR = Path(__file__).resolve().parents[2]
 CARPETA_DATOS = BASE_DIR / "data" / "raw"
 
 load_dotenv(BASE_DIR / ".env")
 
 modelo = os.getenv("MODELO", "gemini-flash-lite-latest")
-
-
-# ============================================================
-# FUNCIONES AUXILIARES
-# ============================================================
 
 def limpiar_nan(valor):
     """
@@ -83,18 +74,14 @@ def numero(serie: pd.Series) -> pd.Series:
     return pd.to_numeric(serie, errors="coerce")
 
 
-# ============================================================
-# HERRAMIENTAS DE PUBLICACIONES
-# ============================================================
-
+COLUMNAS_PUBLICACIONES = [
+    "id",
+    "title",
+    "price",
+    "status",
+    "category_id",
+]
 def buscar_publicaciones(termino: str) -> dict:
-    """
-    Busca publicaciones por título o descripción.
-
-    Ejemplo:
-    buscar_publicaciones("laptop")
-    """
-
     publicaciones = leer_csv("listings.csv")
 
     coincidencias = publicaciones[
@@ -113,9 +100,16 @@ def buscar_publicaciones(termino: str) -> dict:
         )
     ]
 
+    cantidad_total = len(coincidencias)
+
+    resultados = coincidencias.head(5)[
+        COLUMNAS_PUBLICACIONES
+    ]
+
     return limpiar_nan({
-        "cantidad": len(coincidencias),
-        "publicaciones": coincidencias.to_dict(
+        "cantidad_total": cantidad_total,
+        "resultados_mostrados": len(resultados),
+        "publicaciones": resultados.to_dict(
             orient="records"
         ),
     })
@@ -252,9 +246,7 @@ def detalle_publicacion(id_publicacion: str) -> dict:
     })
 
 
-# ============================================================
-# HERRAMIENTAS DE USUARIOS
-# ============================================================
+
 
 def buscar_usuario(username: str) -> dict:
     """
@@ -313,9 +305,6 @@ def publicaciones_por_usuario(user_id: str) -> dict:
     })
 
 
-# ============================================================
-# HERRAMIENTAS DE ESTADÍSTICAS
-# ============================================================
 
 def estadisticas_categorias() -> dict:
     """
@@ -431,9 +420,6 @@ def analizar_resenas() -> dict:
     })
 
 
-# ============================================================
-# HERRAMIENTA PARA CREAR GRÁFICOS
-# ============================================================
 
 def crear_grafico(
     titulo: str,
@@ -487,9 +473,7 @@ def crear_grafico(
     })
 
 
-# ============================================================
-# INSTRUCCIONES DEL AGENTE
-# ============================================================
+
 
 INSTRUCCION = """
 Eres el asistente de Unymarket, un marketplace.
@@ -529,11 +513,6 @@ Gráficos:
 No realices operaciones que las herramientas no permitan.
 No afirmes haber modificado publicaciones.
 """
-
-
-# ============================================================
-# AGENTE PRINCIPAL
-# ============================================================
 
 root_agent = Agent(
     model=modelo,
