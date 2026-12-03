@@ -9,191 +9,174 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         :root {
             --primario: #2563eb;
             --primario-hover: #1d4ed8;
-            --fondo: #f3f4f6;
+            --fondo: #f5f7fb;
             --superficie: #ffffff;
-            --borde: #e5e7eb;
-            --texto: #1f2937;
-            --secundario: #6b7280;
+            --borde: #e5eaf2;
+            --texto: #172033;
+            --secundario: #718096;
+            --azul-suave: #eff6ff;
+            --sombra: 0 12px 35px rgba(23, 32, 51, .07);
         }
 
         body {
-            font-family: system-ui, sans-serif;
-            background: var(--fondo);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background:
+                radial-gradient(circle at 8% 0%, rgba(37, 99, 235, .09), transparent 28rem),
+                var(--fondo);
             color: var(--texto);
-            max-width: 1250px;
+            max-width: 1440px;
+            min-height: 100vh;
             margin: 0 auto;
-            padding: 20px;
+            padding: 28px;
         }
-
-        /* Encabezado */
 
         .encabezado {
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 20px;
+            gap: 16px;
+            margin-bottom: 22px;
+            padding: 18px 22px;
+            background: rgba(255,255,255,.88);
+            border: 1px solid var(--borde);
+            border-radius: 18px;
+            box-shadow: var(--sombra);
         }
 
-        .marca {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
+        .marca { display: flex; align-items: center; gap: 14px; }
         .logo {
-            background: var(--primario);
+            display: grid;
+            place-items: center;
+            width: 48px;
+            height: 48px;
+            border-radius: 15px;
             color: white;
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            font-weight: bold;
+            background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+            box-shadow: 0 7px 16px rgba(37,99,235,.25);
+            font-size: 23px;
+            font-weight: 800;
         }
-
-        .encabezado h2 {
-            margin: 0;
-            font-size: clamp(20px, 4vw, 27px);
-        }
-
-        .subtitulo {
-            color: var(--secundario);
-            font-size: 13px;
-            margin-top: 3px;
-        }
-
+        .encabezado h2 { margin: 0; font-size: clamp(20px, 3vw, 26px); letter-spacing: -.7px; }
+        .subtitulo { color: var(--secundario); font-size: 13px; margin-top: 4px; }
         .estado-conexion {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
             color: #15803d;
             font-size: 13px;
-            background: #dcfce7;
-            padding: 7px 12px;
-            border-radius: 20px;
+            font-weight: 650;
+            background: #ecfdf3;
+            border: 1px solid #bbf7d0;
+            padding: 9px 13px;
+            border-radius: 999px;
         }
-
-        /* Distribución */
 
         .contenedor {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 300px;
-            gap: 18px;
+            grid-template-columns: minmax(0, 1fr) 310px;
+            gap: 20px;
             align-items: start;
         }
 
-        /* Chat */
-
-        .panel-chat {
+        .panel-chat, #leyenda {
             background: var(--superficie);
             border: 1px solid var(--borde);
-            border-radius: 12px;
-            padding: 16px;
+            border-radius: 18px;
+            box-shadow: var(--sombra);
         }
+        .panel-chat { padding: 18px; min-width: 0; }
 
         #chat {
-            height: 65vh;
-            min-height: 350px;
-            max-height: 650px;
+            height: 66vh;
+            min-height: 420px;
+            max-height: 720px;
             overflow-y: auto;
-            padding: 12px;
-            border: 1px solid var(--borde);
-            border-radius: 9px;
-            background: #fafafa;
+            padding: 18px;
+            border: 1px solid #edf0f5;
+            border-radius: 14px;
+            background: #f9fbff;
             overflow-wrap: anywhere;
+            scroll-behavior: smooth;
         }
+        #chat::-webkit-scrollbar { width: 8px; }
+        #chat::-webkit-scrollbar-thumb { background: #d6deeb; border-radius: 20px; }
 
         .mensaje {
-            margin: 12px 0;
-            padding: 11px 14px;
-            border-radius: 10px;
-            max-width: 85%;
-            line-height: 1.5;
+            margin: 13px 0;
+            padding: 12px 16px;
+            border-radius: 15px;
+            max-width: 86%;
+            line-height: 1.55;
             white-space: pre-wrap;
+            font-size: 14px;
         }
-
         .usuario {
             margin-left: auto;
-            background: #dbeafe;
             color: #1e40af;
-            text-align: left;
+            background: #e7f0ff;
+            border: 1px solid #d3e3ff;
+            border-bottom-right-radius: 5px;
         }
-
         .agente {
             margin-right: auto;
-            background: #ffffff;
-            border: 1px solid var(--borde);
             color: var(--texto);
+            background: white;
+            border: 1px solid var(--borde);
+            border-bottom-left-radius: 5px;
         }
-
         .bienvenida {
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
+            max-width: 100%;
+            padding: 17px 19px;
             color: #1e40af;
-            max-width: 100%;
+            background: linear-gradient(120deg, #eff6ff, #f7faff);
+            border: 1px solid #cfe0ff;
+            border-radius: 14px;
         }
+        canvas { max-width: 100%; }
 
-        canvas {
-            max-width: 100%;
-        }
-
-        /* Formulario */
-
-        form {
-            display: flex;
-            gap: 8px;
-            margin-top: 12px;
-        }
-
+        form { display: flex; gap: 9px; margin-top: 15px; }
         input[type="text"] {
             flex: 1;
             min-width: 0;
-            padding: 12px;
-            border: 1px solid var(--borde);
-            border-radius: 8px;
-            font-size: 15px;
-            outline: none;
-        }
-
-        input[type="text"]:focus {
-            border-color: var(--primario);
-        }
-
-        button {
-            border: none;
-            border-radius: 8px;
-            padding: 11px 15px;
-            font-size: 14px;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-
-        button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .boton-enviar {
-            background: var(--primario);
-            color: white;
-        }
-
-        .boton-enviar:hover {
-            background: var(--primario-hover);
-        }
-
-        .boton-hablar {
-            background: #e5e7eb;
+            padding: 13px 15px;
             color: var(--texto);
+            background: #fbfcfe;
+            border: 1px solid #dce3ed;
+            border-radius: 11px;
+            font-size: 14px;
+            outline: none;
+            transition: border .2s, box-shadow .2s;
         }
+        input[type="text"]:focus {
+            border-color: #93b4f8;
+            box-shadow: 0 0 0 4px rgba(37,99,235,.10);
+            background: white;
+        }
+        button {
+            border: 0;
+            border-radius: 11px;
+            padding: 11px 16px;
+            font-size: 13px;
+            font-weight: 650;
+            cursor: pointer;
+            transition: transform .15s, background .2s, box-shadow .2s;
+        }
+        button:hover { transform: translateY(-1px); }
+        button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+        .boton-enviar {
+            color: white;
+            background: var(--primario);
+            box-shadow: 0 5px 12px rgba(37,99,235,.18);
+        }
+        .boton-enviar:hover { background: var(--primario-hover); }
+        .boton-hablar { color: #344054; background: #edf1f7; }
+        .boton-hablar:hover { background: #e1e8f2; }
 
         .opciones {
             display: flex;
@@ -201,101 +184,68 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 10px;
-            margin-top: 12px;
-            font-size: 13px;
+            margin-top: 13px;
             color: var(--secundario);
+            font-size: 13px;
         }
+        .opciones label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+        input[type="checkbox"] { accent-color: var(--primario); }
+        #estado { color: var(--primario); font-weight: 600; }
 
-        #estado {
-            color: var(--primario);
-        }
-
-        /* Panel lateral */
-
-        #leyenda {
-            background: var(--superficie);
-            border: 1px solid var(--borde);
-            border-radius: 12px;
-            padding: 16px;
-        }
-
-        #leyenda h3 {
-            margin: 0 0 15px;
-            font-size: 17px;
-        }
-
+        #leyenda { padding: 19px; }
+        #leyenda h3 { margin: 0 0 8px; font-size: 17px; letter-spacing: -.3px; }
         #leyenda h4 {
-            margin: 18px 0 9px;
-            font-size: 13px;
-            color: var(--secundario);
+            margin: 20px 0 10px;
+            color: #8a94a6;
+            font-size: 11px;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 1px;
         }
-
         .pregunta {
             display: block;
             width: 100%;
             text-align: left;
-            margin-bottom: 7px;
-            padding: 10px;
-            background: #f9fafb;
-            border: 1px solid var(--borde);
-            color: var(--texto);
-            font-size: 13px;
-            line-height: 1.4;
-        }
-
-        .pregunta:hover {
-            background: #eff6ff;
-            border-color: #bfdbfe;
-        }
-
-        .nota {
-            margin-top: 20px;
-            padding-top: 14px;
-            border-top: 1px solid var(--borde);
+            margin-bottom: 8px;
+            padding: 11px 12px;
+            color: #344054;
+            background: #f8faff;
+            border: 1px solid #e8edf5;
+            border-radius: 10px;
             font-size: 12px;
+            font-weight: 500;
+            line-height: 1.45;
+        }
+        .pregunta:hover {
+            color: #1d4ed8;
+            background: var(--azul-suave);
+            border-color: #c9dcff;
+        }
+        .nota {
+            margin-top: 21px;
+            padding-top: 15px;
+            border-top: 1px solid var(--borde);
             color: var(--secundario);
-            line-height: 1.5;
+            font-size: 11px;
+            line-height: 1.6;
         }
 
-        /* Responsive */
-
-        @media (max-width: 850px) {
-            .contenedor {
-                grid-template-columns: 1fr;
-            }
-
-            #chat {
-                height: 55vh;
-            }
+        @media (max-width: 900px) {
+            body { padding: 16px; }
+            .contenedor { grid-template-columns: 1fr; }
+            #chat { height: 55vh; min-height: 350px; }
+            #leyenda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
+            #leyenda h3, #leyenda .nota { grid-column: 1 / -1; }
         }
-
-        @media (max-width: 500px) {
-            body {
-                padding: 10px;
-            }
-
-            .panel-chat {
-                padding: 10px;
-            }
-
-            form {
-                flex-wrap: wrap;
-            }
-
-            input[type="text"] {
-                flex-basis: 100%;
-            }
-
-            .boton-hablar,
-            .boton-enviar {
-                flex: 1;
-            }
-
-            .mensaje {
-                max-width: 95%;
-            }
+        @media (max-width: 560px) {
+            body { padding: 10px; }
+            .encabezado { padding: 14px; border-radius: 14px; }
+            .panel-chat { padding: 10px; border-radius: 14px; }
+            #chat { padding: 11px; min-height: 330px; }
+            form { flex-wrap: wrap; }
+            input[type="text"] { flex-basis: 100%; }
+            .boton-hablar, .boton-enviar { flex: 1; }
+            .mensaje { max-width: 96%; }
+            #leyenda { display: block; padding: 15px; }
         }
     </style>
 </head>
@@ -365,7 +315,7 @@
             <div class="opciones">
 
                 <label>
-                    <input type="checkbox" id="casilla-voz">
+                    <input type="checkbox" id="casilla-voz" checked>
                     Respuesta en voz
                 </label>
 
@@ -388,34 +338,17 @@
         const TITULO = "Asistente Unymarket";
 
         const PREGUNTAS = {
-
             "Publicaciones": [
-                "¿Cuántas publicaciones existen?",
                 "Busca publicaciones relacionadas con computadoras.",
-                "¿Qué productos están disponibles?",
                 "Muéstrame publicaciones entre 100 y 500 soles.",
-                "Dame el detalle de una publicación."
+                "¿Qué productos están disponibles?"
             ],
-
-            "Usuarios": [
-                "Busca al usuario Ana.",
-                "¿Qué publicaciones tiene este usuario?",
-                "¿Cuántos usuarios están registrados?"
-            ],
-
-            "Estadísticas": [
+            "Estadísticas y gráficos": [
                 "Muéstrame las publicaciones por categoría.",
+                "Grafica la cantidad de publicaciones por categoría en un gráfico de torta.",
                 "¿Cuál es el precio promedio de las publicaciones?",
-                "Analiza los precios del marketplace.",
-                "¿Cuál es la calificación promedio de los usuarios?"
-            ],
-
-            "Gráficos": [
-                "Grafica la cantidad de publicaciones por categoría.",
-                "Haz un gráfico de los precios de las publicaciones.",
-                "Grafica las calificaciones de los usuarios."
+                "¿Cuál es la calificación promedio de los vendedores?"
             ]
-
         };
 
         // ==========================================
@@ -520,9 +453,14 @@
                 "doughnut"
             ];
 
-            const tipo = tiposPermitidos.includes(grafico.tipo)
-                ? grafico.tipo
-                : "bar";
+            const esGraficoCategorias =
+                /categor[ií]as?/i.test(grafico.titulo || "");
+
+            const tipo = esGraficoCategorias
+                ? "pie"
+                : (tiposPermitidos.includes(grafico.tipo)
+                    ? grafico.tipo
+                    : "bar");
 
             new Chart(lienzo, {
 
@@ -543,7 +481,8 @@
 
                     plugins: {
                         legend: {
-                            display: true
+                            display: true,
+                            position: tipo === "pie" ? "bottom" : "top"
                         },
 
                         title: {
@@ -649,50 +588,40 @@
             window.webkitSpeechRecognition;
 
         if (!ReconocimientoDeVoz) {
-
             botonHablar.disabled = true;
-
-            mensajeEstado.textContent =
-                "Este navegador no permite reconocimiento de voz.";
-
+            mensajeEstado.textContent = "Este navegador no permite reconocimiento de voz.";
         } else {
-
             const reconocedor = new ReconocimientoDeVoz();
 
             reconocedor.lang = "es-PE";
-
             reconocedor.continuous = false;
-
             reconocedor.interimResults = false;
 
             reconocedor.onresult = (resultado) => {
-
-                const textoReconocido =
-                    resultado.results[0][0].transcript;
-
+                const textoReconocido = resultado.results[0][0].transcript;
                 cajaTexto.value = textoReconocido;
-
                 enviar(textoReconocido);
             };
 
             reconocedor.onend = () => {
-
-                if (mensajeEstado.textContent === "Escuchando...") {
-                    mensajeEstado.textContent = "";
-                }
+                mensajeEstado.textContent = "";
+                botonHablar.disabled = false;
             };
 
             reconocedor.onerror = (error) => {
-
-                mensajeEstado.textContent =
-                    "Error de micrófono: " + error.error;
+                mensajeEstado.textContent = "Micrófono: " + error.error;
+                botonHablar.disabled = false;
             };
 
             botonHablar.onclick = () => {
-
-                mensajeEstado.textContent = "Escuchando...";
-
-                reconocedor.start();
+                try {
+                    mensajeEstado.textContent = "Escuchando...";
+                    botonHablar.disabled = true;
+                    reconocedor.start();
+                } catch (error) {
+                    mensajeEstado.textContent = "No se pudo activar el micrófono. Inténtalo nuevamente.";
+                    botonHablar.disabled = false;
+                }
             };
         }
 
@@ -701,21 +630,12 @@
         // ==========================================
 
         function leerEnVoz(texto) {
-
-            if (!casillaVoz.checked || !texto) {
-                return;
-            }
+            if (!casillaVoz.checked || !texto) return;
 
             speechSynthesis.cancel();
 
             const mensaje = new SpeechSynthesisUtterance(texto);
-
             mensaje.lang = "es-PE";
-
-            mensaje.rate = 1;
-
-            mensaje.pitch = 1;
-
             speechSynthesis.speak(mensaje);
         }
 
