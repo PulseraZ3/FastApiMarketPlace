@@ -15,11 +15,18 @@ load_dotenv(BASE_DIR / ".env")
 
 modelo = os.getenv("MODELO", "gemini-flash-lite-latest")
 
+COLUMNAS_PUBLICACIONES = [
+    "id",
+    "title",
+    "price",
+    "status",
+    "category_id",
+]
+
+
+
+
 def limpiar_nan(valor):
-    """
-    Convierte valores NaN e infinitos en None para evitar
-    problemas al serializar los resultados a JSON.
-    """
 
     if isinstance(valor, dict):
         return {
@@ -46,9 +53,6 @@ def limpiar_nan(valor):
 
 
 def leer_csv(nombre):
-    """
-    Lee un archivo CSV desde la carpeta de datos.
-    """
 
     ruta = CARPETA_DATOS / nombre
 
@@ -57,31 +61,42 @@ def leer_csv(nombre):
             f"No existe el archivo: {ruta}"
         )
 
-    df = pd.read_csv(ruta)
-
-    # Reemplazar valores NaN por None
-    df = df.astype(object).where(pd.notna(df), None)
-
-    return df
+    return pd.read_csv(ruta)
 
 
 def numero(serie: pd.Series) -> pd.Series:
-    """
-    Convierte una columna a valores numéricos.
-    Los valores inválidos se convierten en NaN.
-    """
 
     return pd.to_numeric(serie, errors="coerce")
 
 
-COLUMNAS_PUBLICACIONES = [
-    "id",
-    "title",
-    "price",
-    "status",
-    "category_id",
-]
-def buscar_publicaciones(termino: str) -> dict:
+def limitar(valor, minimo=1, maximo=10):
+
+    return max(minimo, min(int(valor), maximo))
+
+
+def resumir_publicaciones(publicaciones):
+
+    columnas = [
+        columna
+        for columna in COLUMNAS_PUBLICACIONES
+        if columna in publicaciones.columns
+    ]
+
+    return limpiar_nan(
+        publicaciones[columnas].to_dict(orient="records")
+    )
+
+
+
+def buscar_publicaciones(
+    termino: str,
+    limite: int = 5
+) -> dict:
+    """
+    Busca publicaciones por título o descripción.
+    Devuelve máximo 10 resultados.
+    """
+
     publicaciones = leer_csv("listings.csv")
 
     coincidencias = publicaciones[
@@ -100,19 +115,16 @@ def buscar_publicaciones(termino: str) -> dict:
         )
     ]
 
-    cantidad_total = len(coincidencias)
+    limite = limitar(limite)
+    cantidad = len(coincidencias)
 
-    resultados = coincidencias.head(5)[
-        COLUMNAS_PUBLICACIONES
-    ]
-
-    return limpiar_nan({
-        "cantidad_total": cantidad_total,
-        "resultados_mostrados": len(resultados),
-        "publicaciones": resultados.to_dict(
-            orient="records"
-        ),
-    })
+    return {
+        "total": cantidad,
+        "mostrados": min(cantidad, limite),
+        "publicaciones": resumir_publicaciones(
+            coincidencias.head(limite)
+        )
+    }
 
 
 def filtrar_publicaciones(
@@ -121,23 +133,14 @@ def filtrar_publicaciones(
     categoria: str = None,
     condicion: str = None,
     estado: str = None,
+    limite: int = 5
 ) -> dict:
     """
     Filtra publicaciones por precio, categoría,
-    condición o estado.
-
-    Todos los filtros son opcionales.
-
-    Ejemplos:
-    precio_minimo=100
-    precio_maximo=500
-    categoria="Tecnología"
-    condicion="usado"
-    estado="active"
+    condición y estado. Devuelve máximo 10 resultados.
     """
 
     publicaciones = leer_csv("listings.csv")
-    categorias = leer_csv("categories.csv")
 
     publicaciones["precio_numerico"] = numero(
         publicaciones["price"]
@@ -174,6 +177,8 @@ def filtrar_publicaciones(
         ]
 
     if categoria:
+        categorias = leer_csv("categories.csv")
+
         coincidencias = categorias[
             categorias["name"].str.contains(
                 categoria,
@@ -183,27 +188,27 @@ def filtrar_publicaciones(
             )
         ]
 
-        ids_categoria = coincidencias["id"].tolist()
+        ids = coincidencias["id"].tolist()
 
         publicaciones = publicaciones[
-            publicaciones["category_id"].isin(ids_categoria)
+            publicaciones["category_id"].isin(ids)
         ]
 
-    publicaciones = publicaciones.drop(
-        columns=["precio_numerico"]
-    )
+    cantidad = len(publicaciones)
+    limite = limitar(limite)
 
-    return limpiar_nan({
-        "cantidad": len(publicaciones),
-        "publicaciones": publicaciones.to_dict(
-            orient="records"
-        ),
-    })
+    return {
+        "total": cantidad,
+        "mostrados": min(cantidad, limite),
+        "publicaciones": resumir_publicaciones(
+            publicaciones.head(limite)
+        )
+    }
 
 
 def detalle_publicacion(id_publicacion: str) -> dict:
     """
-    Obtiene el detalle de una publicación mediante su ID.
+    Obtiene los detalles de una publicación por su ID.
     """
 
     publicaciones = leer_csv("listings.csv")
@@ -211,15 +216,13 @@ def detalle_publicacion(id_publicacion: str) -> dict:
     perfiles = leer_csv("profiles.csv")
 
     resultado = publicaciones[
-        publicaciones["id"] == id_publicacion
+        publicaciones["id"].astype(str) == str(id_publicacion)
     ]
 
     if resultado.empty:
-        return {
-            "error": "No se encontró la publicación"
-        }
+        return {"error": "No se encontró la publicación"}
 
-    publicacion = resultado.iloc[0].to_dict()
+    publicacion = resultado.iloc[0]
 
     categoria = categorias[
         categorias["id"] == publicacion["category_id"]
@@ -229,31 +232,38 @@ def detalle_publicacion(id_publicacion: str) -> dict:
         perfiles["id"] == publicacion["user_id"]
     ]
 
-    publicacion["categoria"] = (
-        categoria.iloc[0]["name"]
-        if not categoria.empty
-        else "Sin categoría"
-    )
-
-    publicacion["vendedor"] = (
-        vendedor.iloc[0]["username"]
-        if not vendedor.empty
-        else "Desconocido"
-    )
+    descripcion = str(
+        publicacion.get("description") or ""
+    )[:400]
 
     return limpiar_nan({
-        "publicacion": publicacion
+        "id": publicacion["id"],
+        "titulo": publicacion["title"],
+        "descripcion": descripcion,
+        "precio": publicacion["price"],
+        "estado": publicacion["status"],
+        "condicion": publicacion.get("condition"),
+        "categoria": (
+            categoria.iloc[0]["name"]
+            if not categoria.empty
+            else "Sin categoría"
+        ),
+        "vendedor": (
+            vendedor.iloc[0]["username"]
+            if not vendedor.empty
+            else "Desconocido"
+        )
     })
 
 
 
-
-def buscar_usuario(username: str) -> dict:
+def buscar_usuario(
+    username: str,
+    limite: int = 5
+) -> dict:
     """
-    Busca usuarios por su nombre de usuario.
-
-    Ejemplo:
-    buscar_usuario("leonardo")
+    Busca usuarios por nombre de usuario.
+    Devuelve máximo 10 resultados.
     """
 
     perfiles = leer_csv("profiles.csv")
@@ -267,42 +277,61 @@ def buscar_usuario(username: str) -> dict:
         )
     ]
 
-    return limpiar_nan({
-        "cantidad": len(encontrados),
-        "usuarios": encontrados.to_dict(
-            orient="records"
-        ),
-    })
+    cantidad = len(encontrados)
+    limite = limitar(limite)
+
+    columnas = [
+        columna
+        for columna in ["id", "username"]
+        if columna in perfiles.columns
+    ]
+
+    return {
+        "total": cantidad,
+        "mostrados": min(cantidad, limite),
+        "usuarios": limpiar_nan(
+            encontrados.head(limite)[columnas].to_dict(
+                orient="records"
+            )
+        )
+    }
 
 
-def publicaciones_por_usuario(user_id: str) -> dict:
+def publicaciones_por_usuario(
+    user_id: str,
+    limite: int = 5
+) -> dict:
     """
-    Obtiene las publicaciones de un usuario mediante su ID.
+    Busca las publicaciones de un usuario por su ID.
+    Devuelve máximo 10 resultados.
     """
 
     perfiles = leer_csv("profiles.csv")
     publicaciones = leer_csv("listings.csv")
 
     usuario = perfiles[
-        perfiles["id"] == user_id
+        perfiles["id"].astype(str) == str(user_id)
     ]
 
     if usuario.empty:
-        return {
-            "error": "No se encontró el usuario"
-        }
+        return {"error": "No se encontró el usuario"}
 
     resultado = publicaciones[
-        publicaciones["user_id"] == user_id
+        publicaciones["user_id"].astype(str) == str(user_id)
     ]
 
-    return limpiar_nan({
+    cantidad = len(resultado)
+    limite = limitar(limite)
+
+    return {
         "usuario": usuario.iloc[0]["username"],
-        "cantidad": len(resultado),
-        "publicaciones": resultado.to_dict(
-            orient="records"
-        ),
-    })
+        "total": cantidad,
+        "mostrados": min(cantidad, limite),
+        "publicaciones": resumir_publicaciones(
+            resultado.head(limite)
+        )
+    }
+
 
 
 
@@ -316,9 +345,9 @@ def estadisticas_categorias() -> dict:
 
     conteo = publicaciones.groupby("category_id").size()
 
-    resultado = categorias.copy()
+    resultado = categorias[["id", "name"]].copy()
 
-    resultado["cantidad_publicaciones"] = (
+    resultado["cantidad"] = (
         resultado["id"]
         .map(conteo)
         .fillna(0)
@@ -326,21 +355,21 @@ def estadisticas_categorias() -> dict:
     )
 
     resultado = resultado.sort_values(
-        "cantidad_publicaciones",
+        "cantidad",
         ascending=False
     )
 
     return limpiar_nan({
-        "categorias": resultado.to_dict(
-            orient="records"
-        )
+        "total_publicaciones": int(len(publicaciones)),
+        "categorias": resultado.rename(
+            columns={"name": "categoria"}
+        ).drop(columns=["id"]).to_dict(orient="records")
     })
 
 
 def analizar_precios() -> dict:
     """
-    Calcula estadísticas generales de los precios
-    de las publicaciones.
+    Calcula estadísticas generales de precios.
     """
 
     publicaciones = leer_csv("listings.csv")
@@ -350,31 +379,21 @@ def analizar_precios() -> dict:
     ).dropna()
 
     if precios.empty:
-        return {
-            "error": "No hay precios válidos para analizar"
-        }
+        return {"error": "No hay precios válidos"}
 
     return {
         "cantidad": int(len(precios)),
-        "precio_promedio": round(
-            float(precios.mean()), 2
-        ),
-        "precio_minimo": round(
-            float(precios.min()), 2
-        ),
-        "precio_maximo": round(
-            float(precios.max()), 2
-        ),
-        "mediana": round(
-            float(precios.median()), 2
-        ),
+        "promedio": round(float(precios.mean()), 2),
+        "minimo": round(float(precios.min()), 2),
+        "maximo": round(float(precios.max()), 2),
+        "mediana": round(float(precios.median()), 2)
     }
 
 
 def analizar_resenas() -> dict:
     """
-    Calcula la calificación promedio y la cantidad
-    de reseñas recibidas por cada usuario.
+    Calcula calificaciones y devuelve los cinco
+    vendedores mejor calificados.
     """
 
     perfiles = leer_csv("profiles.csv")
@@ -388,36 +407,41 @@ def analizar_resenas() -> dict:
         resenas.groupby("reviewed_user_id")
         .agg(
             promedio=("rating_numerico", "mean"),
-            cantidad=("rating_numerico", "count"),
+            cantidad=("rating_numerico", "count")
         )
     )
 
-    resultado = perfiles.copy()
+    resultado = perfiles[["id", "username"]].copy()
 
-    resultado["promedio_calificacion"] = (
+    resultado["promedio"] = (
         resultado["id"]
         .map(agrupado["promedio"])
         .round(2)
     )
 
-    resultado["cantidad_resenas"] = (
+    resultado["resenas"] = (
         resultado["id"]
         .map(agrupado["cantidad"])
         .fillna(0)
         .astype(int)
     )
 
+    resultado = resultado[
+        resultado["resenas"] > 0
+    ]
+
     resultado = resultado.sort_values(
-        "promedio_calificacion",
-        ascending=False,
-        na_position="last",
+        "promedio",
+        ascending=False
     )
 
     return limpiar_nan({
-        "vendedores": resultado.to_dict(
+        "total_vendedores_evaluados": len(resultado),
+        "mejores_vendedores": resultado.head(5).to_dict(
             orient="records"
         )
     })
+
 
 
 
@@ -425,99 +449,60 @@ def crear_grafico(
     titulo: str,
     tipo: str,
     etiquetas: list[str],
-    valores: list[float],
+    valores: list[float]
 ) -> dict:
     """
-    Prepara los datos necesarios para generar un gráfico.
-
-    Tipos permitidos:
-    - bar: barras
-    - line: líneas
-    - pie: circular o torta
+    Prepara los datos para gráficos bar, line o pie.
     """
 
     if tipo not in ["bar", "line", "pie"]:
-        return {
-            "error": "Tipo de gráfico no válido"
-        }
+        return {"error": "Tipo de gráfico no válido"}
 
     if len(etiquetas) != len(valores):
-        return {
-            "error": "Las etiquetas y valores deben coincidir"
-        }
+        return {"error": "Etiquetas y valores no coinciden"}
 
     try:
-        valores = [
-            float(valor)
-            for valor in valores
-        ]
-
+        valores = [float(valor) for valor in valores]
     except (TypeError, ValueError):
-        return {
-            "error": "Los valores del gráfico deben ser numéricos"
-        }
+        return {"error": "Los valores deben ser numéricos"}
 
-    if not all(
-        math.isfinite(valor)
-        for valor in valores
-    ):
-        return {
-            "error": "Los valores del gráfico deben ser finitos"
-        }
+    if not all(math.isfinite(v) for v in valores):
+        return {"error": "Los valores deben ser finitos"}
 
-    return limpiar_nan({
+    return {
         "titulo": titulo,
         "tipo": tipo,
         "etiquetas": etiquetas,
-        "valores": valores,
-    })
-
+        "valores": valores
+    }
 
 
 
 INSTRUCCION = """
 Eres el asistente de Unymarket, un marketplace.
 
-Responde siempre en español, de forma clara y breve.
+Responde en español, con claridad y brevedad.
 
-REGLAS:
+Reglas:
 - Consulta las herramientas antes de responder sobre datos.
 - Nunca inventes información.
 - Los precios están expresados en soles (S/).
-- Comprueba el status antes de afirmar que un producto está disponible.
+- Verifica el estado antes de afirmar que una publicación está disponible.
 - Diferencia los ID de publicaciones y usuarios.
+- Las búsquedas devuelven un máximo de 10 resultados.
+- Si hay más coincidencias, informa el total disponible.
+- Para gráficos, consulta primero los datos y luego utiliza crear_grafico.
+- Para publicaciones por categoría, utiliza tipo="pie".
+- No afirmes que modificaste publicaciones.
 
-HERRAMIENTAS:
-
-Publicaciones:
-- buscar_publicaciones
-- filtrar_publicaciones
-- detalle_publicacion
-
-Usuarios:
-- buscar_usuario
-- publicaciones_por_usuario
-
-Estadísticas:
-- estadisticas_categorias
-- analizar_precios
-- analizar_resenas
-
-Gráficos:
-- Primero consulta los datos y después utiliza crear_grafico.
-- Para graficar publicaciones por categoría, utiliza siempre
-  tipo="pie", con los nombres de las categorías como etiquetas
-  y la cantidad de publicaciones como valores.
-- No inventes datos para los gráficos.
-
-No realices operaciones que las herramientas no permitan.
-No afirmes haber modificado publicaciones.
+Utiliza solamente las herramientas disponibles.
 """
+
 
 root_agent = Agent(
     model=modelo,
     name="unymarket_agent",
-    description="Agente de consulta y análisis de datos de Unymarket.",
+    description="Asistente de consultas y estadísticas de Unymarket.",
     instruction=INSTRUCCION,
     tools=[
         buscar_publicaciones,
@@ -528,6 +513,6 @@ root_agent = Agent(
         estadisticas_categorias,
         analizar_precios,
         analizar_resenas,
-        crear_grafico,
-    ],
+        crear_grafico
+    ]
 )

@@ -1,30 +1,35 @@
 import asyncio
-import logging
+import uuid
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
+
+from google.adk.apps import App
 from google.adk.runners import InMemoryRunner
+from google.genai import types
 
 from app.core.agenteConfig import root_agent
 
 
 router = APIRouter()
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+APP_NAME = "unymarket"
+USER_ID = "usuario_web"
 
-ejecutor = InMemoryRunner(agent=root_agent)
+app = App(
+    name=APP_NAME,
+    root_agent=root_agent
+)
 
-# Evita ejecutar varias consultas simultáneamente.
-limite_consultas = asyncio.Semaphore(1)
+ejecutor = InMemoryRunner(app=app)
+
+# Evita demasiadas consultas simultáneas.
+limite_consultas = asyncio.Semaphore(2)
 
 
 class Pregunta(BaseModel):
-    texto: str = Field(
-        min_length=1,
-        max_length=2000
-    )
+    texto: str = Field(min_length=1, max_length=1500)
 
 
 @router.get("/v1")
@@ -48,77 +53,63 @@ async def chat(pregunta: Pregunta):
     if not texto:
         raise HTTPException(
             status_code=400,
-            detail="Escribe una pregunta."
+            detail="La pregunta no puede estar vacía."
         )
 
-    # Evitar solicitudes simultáneas.
     async with limite_consultas:
 
+        session_id = str(uuid.uuid4())
+
+        # Creamos una sesión exclusiva para esta consulta.
+        await ejecutor.session_service.create_session(
+            app_name=APP_NAME,
+            user_id=USER_ID,
+            session_id=session_id
+        )
+
+        texto_respuesta = ""
+        datos_grafico = None
+
         try:
-            eventos = await asyncio.wait_for(
-                ejecutor.run_debug(texto, quiet=True),
-                timeout=90
+            mensaje = types.Content(
+                role="user",
+                parts=[
+                    types.Part.from_text(text=texto)
+                ]
             )
 
-            texto_respuesta = ""
-            datos_grafico = None
+            async for evento in ejecutor.run_async(
+                user_id=USER_ID,
+                session_id=session_id,
+                new_message=mensaje
+            ):
 
-            for evento in eventos:
-
-                # Capturar resultados de las herramientas.
-                for resultado in evento.get_function_responses():
+                # Capturamos los datos generados por las herramientas.
+                for resultado in evento.get_function_responses() or []:
 
                     if resultado.name == "crear_grafico":
                         datos_grafico = resultado.response
 
-                # Capturar respuesta final.
+                # Capturamos la respuesta final.
                 if evento.is_final_response() and evento.content:
 
-                    if evento.content.parts:
-                        texto_respuesta = (
-                            evento.content.parts[0].text or ""
-                        )
+                    partes = evento.content.parts or []
 
-            if not texto_respuesta and datos_grafico is None:
-                raise HTTPException(
-                    status_code=502,
-                    detail="El asistente no generó una respuesta."
-                )
+                    texto_respuesta = "".join(
+                        parte.text
+                        for parte in partes
+                        if parte.text
+                    )
 
             return {
                 "respuesta": texto_respuesta,
                 "grafico": datos_grafico
             }
 
-        except asyncio.TimeoutError:
-
-            logger.warning("Tiempo de espera agotado en Gemini.")
-
-            raise HTTPException(
-                status_code=504,
-                detail="El asistente tardó demasiado. Inténtalo nuevamente."
-            )
-
-        except HTTPException:
-            raise
-
-        except Exception as error:
-
-            mensaje = str(error)
-
-            logger.error(
-                "Error al consultar Gemini: %s",
-                mensaje
-            )
-
-            if "429" in mensaje or "RESOURCE_EXHAUSTED" in mensaje:
-
-                raise HTTPException(
-                    status_code=429,
-                    detail="Se alcanzó el límite de uso de Gemini. Espera unos segundos antes de volver a consultar."
-                )
-
-            raise HTTPException(
-                status_code=500,
-                detail="Ocurrió un error al procesar tu consulta."
+        finally:
+            # Eliminamos el historial de esta consulta.
+            await ejecutor.session_service.delete_session(
+                app_name=APP_NAME,
+                user_id=USER_ID,
+                session_id=session_id
             )
